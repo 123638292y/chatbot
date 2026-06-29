@@ -1,19 +1,26 @@
-const sql = require("mssql/msnodesqlv8");
+const mariadb = require("mariadb");
 
-const config = {
-    // Utilisation du serveur localhost et Trusted_Connection pour l'Auth Windows
-    connectionString: "Driver={SQL Server};Server=localhost;Database=cashmarket;Trusted_Connection=yes;"
-};
+// Pool MariaDB
+const pool = mariadb.createPool({
+    host: "localhost",
+    user: "root",
+    port: 3307,   // 👈 مهم جداً
+    password: "123456789",
+    database: "cashmarket",
+    connectionLimit: 5
+});
 
-const poolPromise = new sql.ConnectionPool(config)
-    .connect()
-    .then(pool => {
-        console.log("✅ SQL Server Connecté");
+// نفس فكرة poolPromise متاعك (compatibility)
+const poolPromise = pool
+    .getConnection()
+    .then(conn => {
+        console.log("✅ MariaDB Connecté");
+        conn.release(); // مهم باش ما تحجزش connection
         return pool;
     })
     .catch(err => {
-        console.error("❌ Erreur de connexion SQL :", err.message);
-        return null; // Retourne null pour que le controller sache que ça a raté
+        console.error("❌ Erreur de connexion MariaDB :", err.message);
+        return null;
     });
 
-module.exports = { sql, poolPromise };
+module.exports = { sql: mariadb, poolPromise };
